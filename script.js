@@ -1,4 +1,124 @@
 // ========================================
+// PORTFOLIO GALLERY
+// ========================================
+class PortfolioGallery {
+  constructor(selector) {
+    this.grid = document.querySelector(selector);
+    this.images = [
+      {
+        "src": "https://res.cloudinary.com/barthkosi/image/upload/bookworm.avif",
+        "alt": "Bookworm project showcase",
+        "width": 1080,
+        "height": 608
+      },
+      {
+        "src": "https://res.cloudinary.com/barthkosi/image/upload/bw-cover.avif",
+        "alt": "Bookworm cover design",
+        "width": 1080,
+        "height": 608
+      },
+      {
+        "src": "https://res.cloudinary.com/barthkosi/image/upload/atoms-3.avif",
+        "alt": "Atoms design system part 3",
+        "width": 1080,
+        "height": 608
+      },
+      {
+        "src": "https://res.cloudinary.com/barthkosi/image/upload/atoms-2.avif",
+        "alt": "Atoms design system part 2",
+        "width": 1080,
+        "height": 608
+      },
+      {
+        "src": "https://res.cloudinary.com/barthkosi/image/upload/atoms-1.avif",
+        "alt": "Atoms design system part 1",
+        "width": 1080,
+        "height": 608
+      },
+      {
+        "src": "https://res.cloudinary.com/barthkosi/image/upload/opt-2.webp",
+        "alt": "Opt project showcase 2",
+        "width": 7680,
+        "height": 4320
+      },
+      {
+        "src": "https://res.cloudinary.com/barthkosi/image/upload/opt-1.webp",
+        "alt": "Opt project showcase 1",
+        "width": 7680,
+        "height": 4320
+      },
+      {
+        "src": "https://res.cloudinary.com/barthkosi/image/upload/polarcam-1.avif",
+        "alt": "Polarcam project showcase",
+        "width": 1080,
+        "height": 608
+      },
+      {
+        "src": "https://res.cloudinary.com/barthkosi/image/upload/explrar-explorations-2025.avif",
+        "alt": "Explrar explorations 2025",
+        "width": 4096,
+        "height": 2304
+      },
+      {
+        "src": "https://res.cloudinary.com/barthkosi/image/upload/image-cards.avif",
+        "alt": "Image cards design exploration",
+        "width": 4096,
+        "height": 2304
+      },
+      {
+        "src": "https://res.cloudinary.com/barthkosi/image/upload/metal-cover.avif",
+        "alt": "Metal cover design",
+        "width": 1080,
+        "height": 608
+      },
+      {
+        "src": "https://res.cloudinary.com/barthkosi/image/upload/f_auto,q_auto/v1756359979/metal-logo.webp",
+        "alt": "Metal logo design",
+        "width": 1080,
+        "height": 608
+      }
+    ];
+  }
+
+  async render() {
+    if (!this.grid) return;
+
+    try {
+      const fragment = document.createDocumentFragment();
+
+      this.images.forEach((image, index) => {
+        fragment.appendChild(this.createItem(image, index));
+      });
+
+      this.grid.replaceChildren(fragment);
+    } catch (error) {
+      console.error(error);
+      this.grid.textContent = 'Portfolio images could not be loaded.';
+    }
+  }
+
+  createItem(image, index) {
+    const article = document.createElement('article');
+    article.className = 'portfolio-item';
+
+    const img = document.createElement('img');
+    img.src = image.src;
+    img.alt = image.alt || 'Portfolio project showcase';
+    img.className = 'portfolio-image';
+    img.width = image.width || 1920;
+    img.height = image.height || 1080;
+    img.decoding = 'async';
+    img.loading = index < 2 ? 'eager' : 'lazy';
+    img.addEventListener('error', () => {
+      article.classList.add('image-error');
+    });
+
+    article.appendChild(img);
+    return article;
+  }
+}
+
+// ========================================
 // UTILITY FUNCTIONS
 // ========================================
 const throttle = (func, limit) => {
@@ -33,10 +153,17 @@ class AnimationController {
     // We do this in JS to ensure if JS fails, CSS might still show content (if setup that way)
     // or simply to prepare the animation start values.
     this.items.forEach((item, index) => {
-      item.style.opacity = '0';
-      item.style.transform = 'translateY(20px)';
-      item.style.transition = 'opacity 0.6s ease-out, transform 0.6s ease-out';
       item.dataset.index = index; // Keep track of original order
+      
+      if (index < 2) {
+        item.style.opacity = '1';
+        item.style.transform = 'translateY(0)';
+        item.classList.add('loaded');
+      } else {
+        item.style.opacity = '0';
+        item.style.transform = 'translateY(20px)';
+        item.style.transition = 'opacity 0.6s ease-out, transform 0.6s ease-out';
+      }
     });
 
     // 2. Create the Observer
@@ -50,7 +177,9 @@ class AnimationController {
     }, this.observerOptions);
 
     // 3. Start Observing
-    this.items.forEach(item => observer.observe(item));
+    this.items.forEach((item, index) => {
+      if (index >= 2) observer.observe(item);
+    });
   }
 
   animateItem(item) {
@@ -95,7 +224,7 @@ class SmoothScroll {
   
   handleAnchorClick(e) {
     e.preventDefault();
-    const target = document.querySelector(this.getAttribute('href'));
+    const target = document.querySelector(e.currentTarget.getAttribute('href'));
     if (target) {
       target.scrollIntoView({
         behavior: 'smooth',
@@ -166,14 +295,18 @@ class PortfolioApp {
     }
   }
   
-  setup() {
-    // 1. Initialize Smooth Scroll
+  async setup() {
+    // 1. Render Portfolio Gallery
+    this.gallery = new PortfolioGallery('[data-portfolio-grid]');
+    await this.gallery.render();
+
+    // 2. Initialize Smooth Scroll
     this.smoothScroll = new SmoothScroll();
     
-    // 2. Initialize Analytics
+    // 3. Initialize Analytics
     this.analytics = new AnalyticsTracker();
 
-    // 3. Initialize Animations
+    // 4. Initialize Animations
     // We target the CONTAINER (.portfolio-item), not the image. 
     // This ensures the layout is animated even if the image is still loading.
     this.animator = new AnimationController('.portfolio-item');
