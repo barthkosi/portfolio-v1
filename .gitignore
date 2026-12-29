@@ -1,0 +1,4 @@
+# Root-level ignored files & directories
+.DS_Store
+.vscode/
+.agent/
